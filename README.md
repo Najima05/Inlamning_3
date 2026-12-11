@@ -13,17 +13,6 @@ Systemet hanterar:
 
 En instruktör kan leda flera träningspass. En medlem kan boka flera träningspass och ett träningspass kan ha flera medlemmar.
 
-## 2. Tekniker
-
-- Java 27
-- Maven
-- Hibernate 7
-- Jakarta Persistence (JPA)
-- MySQL
-- HikariCP – connection pooling
-- Docker
-- IntelliJ IDEA
-
 ## 3. Databas
 
 Databasen heter `gymdb`.
@@ -207,11 +196,11 @@ src/main/java/
     │   └── JpaUtil.java
     ├── entity/
     │   ├── Instructor.java
-    │   ├── WorkoutClass.java
-    │   └── Member.java
-    ├── WorkoutClassRepository.java
+    │   ├── Member.java
+    │   └── WorkoutClass.java
+    ├── Main
     ├── MemberRepository.java
-    └── Main.java
+    └── WorkoutClassRepository.java
 ```
 
 ### 5.1 JpaUtil.java
