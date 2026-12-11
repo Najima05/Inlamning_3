@@ -1,26 +1,22 @@
 drop database if exists gymdb;
-
--- create database
 create database gymdb;
-
--- select database
 use gymdb;
 
 -- create instructor table
 create table instructor (
-                            id bigint auto_increment primary key,
+                            id int auto_increment primary key,
                             name varchar(100) not null,
                             phone varchar(20)
 );
 
 -- create workout_class table
 create table workout_class (
-                               id bigint auto_increment primary key,
+                               id int auto_increment primary key,
                                name varchar(100) not null,
                                weekday varchar(20) not null,
                                start_time time not null,
                                max_spots int not null check (max_spots > 0),
-                               instructor_id bigint not null,
+                               instructor_id int not null,
 
                                foreign key (instructor_id)
                                    references instructor(id)
@@ -28,15 +24,15 @@ create table workout_class (
 
 -- create member table
 create table member (
-                        id bigint auto_increment primary key,
+                        id int auto_increment primary key,
                         name varchar(100) not null,
                         email varchar(150) not null unique
 );
 
 -- create booking table
 create table booking (
-                         member_id bigint not null,
-                         workout_class_id bigint not null,
+                         member_id int not null,
+                         workout_class_id int not null,
 
                          primary key (member_id, workout_class_id),
 

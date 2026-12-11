@@ -19,7 +19,7 @@ public class MemberRepository {
     }
 
     // READ: find a member by id
-    public Member findById(Long id) {
+    public Member findById(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -48,7 +48,7 @@ public class MemberRepository {
     }
 
     // CREATE: book a member on a workout class
-    public void bookWorkoutClass(Long memberId, Long workoutClassId) {
+    public void bookWorkoutClass(Integer memberId, Integer workoutClassId) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -95,7 +95,7 @@ public class MemberRepository {
     }
 
     // READ: find all workout classes booked by a member
-    public List<WorkoutClass> findBookedClasses(Long memberId) {
+    public List<WorkoutClass> findBookedClasses(Integer memberId) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 

@@ -11,7 +11,7 @@ public class WorkoutClass {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false)
     private String name;
@@ -45,7 +45,7 @@ public class WorkoutClass {
         this.instructor = instructor;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 

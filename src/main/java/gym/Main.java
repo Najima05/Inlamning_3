@@ -51,7 +51,7 @@ public class Main {
 
             repository.create(newClass);
 
-            Long newClassId = newClass.getId();
+            Integer newClassId = newClass.getId();
 
             System.out.println(
                     "Created: " + newClass.getName()
@@ -125,7 +125,7 @@ public class Main {
            // VG: READ MEMBER BOOKINGS
             System.out.println("\n--- MEMBER BOOKINGS ---");
 
-            Long memberId = 1L;
+            Integer memberId = 1;
 
             Member selectedMember = memberRepository.findById(memberId);
 

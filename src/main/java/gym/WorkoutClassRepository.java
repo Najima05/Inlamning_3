@@ -44,7 +44,7 @@ public class WorkoutClassRepository {
     }
 
     // READ: find a workout class by id
-    public WorkoutClass findById(Long id) {
+    public WorkoutClass findById(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -115,7 +115,7 @@ public class WorkoutClassRepository {
     }
 
     // DELETE: delete a workout class by id
-    public void delete(Long id) {
+    public void delete(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 

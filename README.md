@@ -28,30 +28,30 @@ create database gymdb;
 use gymdb;
 
 create table instructor (
-    id bigint auto_increment primary key,
+    id int auto_increment primary key,
     name varchar(100) not null,
     phone varchar(20)
 );
 
 create table workout_class (
-    id bigint auto_increment primary key,
+    id int auto_increment primary key,
     name varchar(100) not null,
     weekday varchar(20) not null,
     start_time time not null,
     max_spots int not null check (max_spots > 0),
-    instructor_id bigint not null,
+    instructor_id int not null,
     foreign key (instructor_id) references instructor(id)
 );
 
 create table member (
-    id bigint auto_increment primary key,
+    id int auto_increment primary key,
     name varchar(100) not null,
     email varchar(150) not null unique
 );
 
 create table booking (
-    member_id bigint not null,
-    workout_class_id bigint not null,
+    member_id int not null,
+    workout_class_id int not null,
     primary key (member_id, workout_class_id),
     foreign key (member_id) references member(id),
     foreign key (workout_class_id) references workout_class(id)
@@ -303,7 +303,7 @@ public class Instructor {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false)
     private String name;
@@ -321,7 +321,7 @@ public class Instructor {
         this.phone = phone;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
@@ -363,7 +363,7 @@ public class WorkoutClass {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false)
     private String name;
@@ -397,7 +397,7 @@ public class WorkoutClass {
         this.instructor = instructor;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
@@ -463,7 +463,7 @@ public class Member {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false)
     private String name;
@@ -487,7 +487,7 @@ public class Member {
         this.email = email;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
@@ -577,7 +577,7 @@ public class WorkoutClassRepository {
     }
 
     // READ: find a workout class by id
-    public WorkoutClass findById(Long id) {
+    public WorkoutClass findById(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -654,7 +654,7 @@ public class WorkoutClassRepository {
     }
 
     // DELETE: delete a workout class by id
-    public void delete(Long id) {
+    public void delete(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -740,7 +740,7 @@ public class MemberRepository {
     }
 
     // READ: find a member by id
-    public Member findById(Long id) {
+    public Member findById(Integer id) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -769,7 +769,7 @@ public class MemberRepository {
     }
 
     // CREATE: book a member on a workout class
-    public void bookWorkoutClass(Long memberId, Long workoutClassId) {
+    public void bookWorkoutClass(Integer memberId, Integer workoutClassId) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -818,7 +818,7 @@ public class MemberRepository {
     }
 
     // READ: find all workout classes booked by a member
-    public List<WorkoutClass> findBookedClasses(Long memberId) {
+    public List<WorkoutClass> findBookedClasses(Integer memberId) {
 
         EntityManager em = entityManagerFactory.createEntityManager();
 
@@ -913,7 +913,7 @@ public class Main {
 
             repository.create(newClass);
 
-            Long newClassId = newClass.getId();
+            Integer newClassId = newClass.getId();
 
             System.out.println(
                     "Created: " + newClass.getName()
@@ -988,7 +988,7 @@ public class Main {
             // READ MEMBER BOOKINGS
             System.out.println("\n--- MEMBER BOOKINGS ---");
 
-            Long memberId = 1L;
+            Integer memberId = 1;
 
             Member selectedMember =
                     memberRepository.findById(memberId);
