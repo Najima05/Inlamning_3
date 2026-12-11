@@ -1,4 +1,5 @@
 drop database if exists gymdb;
+
 -- create database
 create database gymdb;
 
@@ -25,6 +26,27 @@ create table workout_class (
                                    references instructor(id)
 );
 
+-- create member table
+create table member (
+                        id bigint auto_increment primary key,
+                        name varchar(100) not null,
+                        email varchar(150) not null unique
+);
+
+-- create booking table
+create table booking (
+                         member_id bigint not null,
+                         workout_class_id bigint not null,
+
+                         primary key (member_id, workout_class_id),
+
+                         foreign key (member_id)
+                             references member(id),
+
+                         foreign key (workout_class_id)
+                             references workout_class(id)
+);
+
 -- insert instructors
 insert into instructor (name, phone)
 values
@@ -39,4 +61,22 @@ values
     ('Power Circuit', 'Monday', '11:00:00', 20, 1),
     ('Mobility Flow', 'Wednesday', '10:00:00', 12, 1),
     ('Endurance Lab', 'Friday', '17:00:00', 18, 1);
+
+-- insert members
+insert into member (name, email)
+values
+    ('Alex Morgan', 'alex@example.com'),
+    ('Taylor Smith', 'taylor@example.com'),
+    ('Jordan Lee', 'jordan@example.com');
+
+-- insert bookings
+insert into booking (member_id, workout_class_id)
+values
+    (1, 1),
+    (1, 2),
+    (2, 1),
+    (2, 3),
+    (3, 2),
+    (3, 4);
+
 

@@ -1,4 +1,4 @@
-package entity;
+package gym.entity;
 
 import jakarta.persistence.*;
 import java.util.ArrayList;
