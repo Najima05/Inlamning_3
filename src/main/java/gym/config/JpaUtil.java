@@ -1,4 +1,3 @@
-
 package gym.config;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -21,26 +20,9 @@ public class JpaUtil {
 
         HikariConfig config = new HikariConfig();
 
-        config.setJdbcUrl(
-                System.getenv().getOrDefault(
-                        "DB_URL",
-                        "jdbc:mysql://localhost:3309/gymdb"
-                )
-        );
-
-        config.setUsername(
-                System.getenv().getOrDefault("DB_USER", "root")
-        );
-
-        String password = System.getenv("DB_PASSWORD");
-
-        if (password == null || password.isBlank()) {
-            throw new IllegalStateException(
-                    "DB_PASSWORD environment variable is missing."
-            );
-        }
-
-        config.setPassword(password);
+        config.setJdbcUrl(System.getenv("DB_URL"));
+        config.setUsername(System.getenv("DB_USER"));
+        config.setPassword(System.getenv("DB_PASSWORD"));
 
         config.setMaximumPoolSize(5);
         config.setMinimumIdle(1);

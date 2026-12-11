@@ -1,8 +1,6 @@
 # Inlämning 3 
 
-## 1. Beskrivning
-
-Detta projekt är ett gymsystem utvecklat med Java, Hibernate 7, JPA och MySQL.
+Detta projekt är ett gymsystem utvecklat med Java, Hibernate, JPA och MySQL.
 
 Systemet hanterar:
 
@@ -12,6 +10,7 @@ Systemet hanterar:
 - Bokningar mellan medlemmar och träningspass.
 
 En instruktör kan leda flera träningspass. En medlem kan boka flera träningspass och ett träningspass kan ha flera medlemmar.
+
 
 ## 3. Databas
 
@@ -359,4 +358,714 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name
+@Table(name = "workout_class")
+public class WorkoutClass {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private String weekday;
+
+    @Column(name = "start_time", nullable = false)
+    private LocalTime startTime;
+
+    @Column(name = "max_spots", nullable = false)
+    private int maxSpots;
+
+    @ManyToOne
+    @JoinColumn(name = "instructor_id", nullable = false)
+    private Instructor instructor;
+
+    @ManyToMany(mappedBy = "workoutClasses")
+    private Set<Member> members = new HashSet<>();
+
+    public WorkoutClass() {
+    }
+
+    public WorkoutClass(String name, String weekday,
+                        LocalTime startTime, int maxSpots,
+                        Instructor instructor) {
+        this.name = name;
+        this.weekday = weekday;
+        this.startTime = startTime;
+        this.maxSpots = maxSpots;
+        this.instructor = instructor;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getWeekday() {
+        return weekday;
+    }
+
+    public void setWeekday(String weekday) {
+        this.weekday = weekday;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public int getMaxSpots() {
+        return maxSpots;
+    }
+
+    public void setMaxSpots(int maxSpots) {
+        this.maxSpots = maxSpots;
+    }
+
+    public Instructor getInstructor() {
+        return instructor;
+    }
+
+    public void setInstructor(Instructor instructor) {
+        this.instructor = instructor;
+    }
+
+    public Set<Member> getMembers() {
+        return members;
+    }
+}
+```
+
+### 5.4 Member.java (VG)
+
+```java
+package gym.entity;
+
+import jakarta.persistence.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "member")
+public class Member {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @ManyToMany
+    @JoinTable(
+            name = "booking",
+            joinColumns = @JoinColumn(name = "member_id"),
+            inverseJoinColumns = @JoinColumn(name = "workout_class_id")
+    )
+    private Set<WorkoutClass> workoutClasses = new HashSet<>();
+
+    public Member() {
+    }
+
+    public Member(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public Set<WorkoutClass> getWorkoutClasses() {
+        return workoutClasses;
+    }
+
+    public void addWorkoutClass(WorkoutClass workoutClass) {
+        workoutClasses.add(workoutClass);
+        workoutClass.getMembers().add(this);
+    }
+}
+```
+
+### 5.5 WorkoutClassRepository.java
+
+Repository-klassen hanterar CRUD-operationerna:
+
+- `create()` – skapar ett träningspass.
+- `findById()` – hämtar ett träningspass med ID.
+- `findAll()` – hämtar alla träningspass.
+- `update()` – uppdaterar ett träningspass.
+- `delete()` – tar bort ett träningspass.
+- `findByWeekday()` – hämtar träningspass för en viss veckodag med JPQL.
+
+```java
+package gym;
+
+import gym.config.JpaUtil;
+import gym.entity.Instructor;
+import gym.entity.WorkoutClass;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.TypedQuery;
+
+import java.util.List;
+
+public class WorkoutClassRepository {
+
+    private final EntityManagerFactory entityManagerFactory;
+
+    public WorkoutClassRepository() {
+        this.entityManagerFactory =
+                JpaUtil.getEntityManagerFactory();
+    }
+
+    // CREATE: save a new workout class
+    public void create(WorkoutClass workoutClass) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            em.getTransaction().begin();
+
+            em.persist(workoutClass);
+
+            em.getTransaction().commit();
+
+        } catch (Exception e) {
+
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+
+            throw e;
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: find a workout class by id
+    public WorkoutClass findById(Long id) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            return em.find(WorkoutClass.class, id);
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: find all workout classes
+    public List<WorkoutClass> findAll() {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            TypedQuery<WorkoutClass> query = em.createQuery(
+                    "select wc from WorkoutClass wc",
+                    WorkoutClass.class
+            );
+
+            return query.getResultList();
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // UPDATE: update an existing workout class
+    public void update(WorkoutClass workoutClass) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            em.getTransaction().begin();
+
+            WorkoutClass existing = em.find(
+                    WorkoutClass.class,
+                    workoutClass.getId()
+            );
+
+            if (existing == null) {
+                throw new IllegalArgumentException(
+                        "Workout class not found."
+                );
+            }
+
+            existing.setName(workoutClass.getName());
+            existing.setWeekday(workoutClass.getWeekday());
+            existing.setStartTime(workoutClass.getStartTime());
+            existing.setMaxSpots(workoutClass.getMaxSpots());
+
+            Instructor instructor = em.getReference(
+                    Instructor.class,
+                    workoutClass.getInstructor().getId()
+            );
+
+            existing.setInstructor(instructor);
+
+            em.getTransaction().commit();
+
+        } catch (Exception e) {
+
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+
+            throw e;
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // DELETE: delete a workout class by id
+    public void delete(Long id) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            em.getTransaction().begin();
+
+            WorkoutClass workoutClass = em.find(
+                    WorkoutClass.class,
+                    id
+            );
+
+            if (workoutClass != null) {
+                em.remove(workoutClass);
+            }
+
+            em.getTransaction().commit();
+
+        } catch (Exception e) {
+
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+
+            throw e;
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: find workout classes by weekday
+    public List<WorkoutClass> findByWeekday(String weekday) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            TypedQuery<WorkoutClass> query = em.createQuery(
+                    "select wc from WorkoutClass wc " +
+                            "where wc.weekday = :weekday " +
+                            "order by wc.startTime",
+                    WorkoutClass.class
+            );
+
+            query.setParameter("weekday", weekday);
+
+            return query.getResultList();
+
+        } finally {
+            em.close();
+        }
+    }
+}
+```
+
+### 5.6 MemberRepository.java (VG)
+
+Repository-klassen hanterar medlemmar och bokningar:
+
+- `findById()` – hämtar en medlem.
+- `findAll()` – hämtar alla medlemmar.
+- `bookWorkoutClass()` – bokar en medlem på ett träningspass.
+- `findBookedClasses()` – hämtar en medlems bokade träningspass.
+
+```java
+package gym;
+
+import gym.config.JpaUtil;
+import gym.entity.Member;
+import gym.entity.WorkoutClass;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+
+import java.util.List;
+
+public class MemberRepository {
+
+    private final EntityManagerFactory entityManagerFactory;
+
+    public MemberRepository() {
+        this.entityManagerFactory =
+                JpaUtil.getEntityManagerFactory();
+    }
+
+    // READ: find a member by id
+    public Member findById(Long id) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            return em.find(Member.class, id);
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: find all members
+    public List<Member> findAll() {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            return em.createQuery(
+                    "select m from Member m",
+                    Member.class
+            ).getResultList();
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // CREATE: book a member on a workout class
+    public void bookWorkoutClass(Long memberId, Long workoutClassId) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            em.getTransaction().begin();
+
+            Member member = em.find(Member.class, memberId);
+
+            WorkoutClass workoutClass =
+                    em.find(WorkoutClass.class, workoutClassId);
+
+            if (member == null || workoutClass == null) {
+                throw new IllegalArgumentException(
+                        "Member or workout class not found."
+                );
+            }
+
+            if (workoutClass.getMembers().size()
+                    >= workoutClass.getMaxSpots()) {
+                throw new IllegalStateException(
+                        "Workout class is fully booked."
+                );
+            }
+
+            if (member.getWorkoutClasses().contains(workoutClass)) {
+                throw new IllegalStateException(
+                        "Member is already booked for this class."
+                );
+            }
+
+            member.addWorkoutClass(workoutClass);
+
+            em.getTransaction().commit();
+
+        } catch (Exception e) {
+
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+
+            throw e;
+
+        } finally {
+            em.close();
+        }
+    }
+
+    // READ: find all workout classes booked by a member
+    public List<WorkoutClass> findBookedClasses(Long memberId) {
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            Member member = em.find(Member.class, memberId);
+
+            if (member == null) {
+                throw new IllegalArgumentException(
+                        "Member not found."
+                );
+            }
+
+            return em.createQuery(
+                            "select wc from Member m " +
+                                    "join m.workoutClasses wc " +
+                                    "where m.id = :memberId " +
+                                    "order by wc.weekday, wc.startTime",
+                            WorkoutClass.class
+                    )
+                    .setParameter("memberId", memberId)
+                    .getResultList();
+
+        } finally {
+            em.close();
+        }
+    }
+}
+```
+
+### 5.7 Main.java
+
+Main-klassen demonstrerar programmets funktioner genom att anropa repository-metoderna.
+
+Den visar CRUD-operationerna samt läsning av medlemmar och bokningar.
+
+```java
+package gym;
+
+import gym.config.JpaUtil;
+import gym.entity.Instructor;
+import gym.entity.Member;
+import gym.entity.WorkoutClass;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+
+import java.time.LocalTime;
+import java.util.List;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        EntityManagerFactory factory = null;
+
+        try {
+            factory = JpaUtil.getEntityManagerFactory();
+
+            WorkoutClassRepository repository =
+                    new WorkoutClassRepository();
+
+            MemberRepository memberRepository =
+                    new MemberRepository();
+
+            // Find an instructor
+            EntityManager em = factory.createEntityManager();
+
+            Instructor instructor;
+
+            try {
+                instructor = em.find(Instructor.class, 1L);
+            } finally {
+                em.close();
+            }
+
+            if (instructor == null) {
+                throw new IllegalStateException(
+                        "Instructor with ID 1 was not found."
+                );
+            }
+
+            // CREATE
+            System.out.println("--- CREATE ---");
+
+            WorkoutClass newClass = new WorkoutClass(
+                    "Strength Training",
+                    "Tuesday",
+                    LocalTime.of(14, 0),
+                    16,
+                    instructor
+            );
+
+            repository.create(newClass);
+
+            Long newClassId = newClass.getId();
+
+            System.out.println(
+                    "Created: " + newClass.getName()
+            );
+
+            // READ ALL
+            System.out.println("\n--- FIND ALL ---");
+
+            List<WorkoutClass> classes = repository.findAll();
+
+            for (WorkoutClass workoutClass : classes) {
+                System.out.println(
+                        workoutClass.getId() + " - " +
+                                workoutClass.getName() + " - " +
+                                workoutClass.getWeekday()
+                );
+            }
+
+            // FIND BY WEEKDAY
+            System.out.println("\n--- FIND BY WEEKDAY ---");
+
+            List<WorkoutClass> mondayClasses =
+                    repository.findByWeekday("Monday");
+
+            for (WorkoutClass workoutClass : mondayClasses) {
+                System.out.println(workoutClass.getName());
+            }
+
+            // FIND BY ID
+            System.out.println("\n--- FIND BY ID ---");
+
+            WorkoutClass foundClass =
+                    repository.findById(newClassId);
+
+            if (foundClass != null) {
+                System.out.println(foundClass.getName());
+
+                // UPDATE
+                System.out.println("\n--- UPDATE ---");
+
+                foundClass.setName("Advanced Strength Training");
+
+                repository.update(foundClass);
+
+                System.out.println(
+                        "Updated: " + foundClass.getName()
+                );
+            }
+
+            // DELETE
+            System.out.println("\n--- DELETE ---");
+
+            repository.delete(newClassId);
+
+            System.out.println(
+                    "Deleted workout class with ID: " + newClassId
+            );
+
+            // READ ALL MEMBERS
+            System.out.println("\n--- ALL MEMBERS ---");
+
+            List<Member> members = memberRepository.findAll();
+
+            for (Member member : members) {
+                System.out.println(
+                        member.getId() + " - " +
+                                member.getName() + " - " +
+                                member.getEmail()
+                );
+            }
+
+            // READ MEMBER BOOKINGS
+            System.out.println("\n--- MEMBER BOOKINGS ---");
+
+            Long memberId = 1L;
+
+            Member selectedMember =
+                    memberRepository.findById(memberId);
+
+            if (selectedMember != null) {
+
+                System.out.println(
+                        selectedMember.getName() + " has booked:"
+                );
+
+                List<WorkoutClass> bookedClasses =
+                        memberRepository.findBookedClasses(memberId);
+
+                for (WorkoutClass workoutClass : bookedClasses) {
+                    System.out.println(
+                            "- " + workoutClass.getName() +
+                                    " - " + workoutClass.getWeekday() +
+                                    " - " + workoutClass.getStartTime()
+                    );
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            JpaUtil.shutdown();
+        }
+    }
+}
+```
+
+## 6. JPA-relationer
+
+### 6.1 Instructor och WorkoutClass
+
+Relationen är onetomany
+
+- En instruktör kan leda flera träningspass.
+- Varje träningspass tillhör en instruktör.
+
+`Instructor` använder `@OneToMany(mappedBy = "instructor")`.
+
+`WorkoutClass` använder `@ManyToOne`.
+
+### 6.2 Member och WorkoutClass (VG)
+
+Relationen är många-till-många:
+
+- En medlem kan boka flera träningspass.
+- Ett träningspass kan bokas av flera medlemmar.
+
+Relationen hanteras med `@ManyToMany` och `@JoinTable`. Kopplingstabellen i databasen heter `booking`.
+
+## 7. Transaktioner och resurshantering
+
+Skrivande operationer använder transaktioner med `commit()` när operationen lyckas och `rollback()` om ett fel inträffar.
+
+`EntityManager` stängs efter varje operation för att frigöra resurser.
+
+Projektet använder HikariCP för connection pooling. HikariCP hanterar en pool av databasanslutningar som återanvänds av Hibernate och JPA.
+
+När programmet avslutas stängs först `EntityManagerFactory` och därefter HikariCP-poolen genom `JpaUtil.shutdown()`.
+
+Databasuppgifter hanteras genom miljövariabler och ska inte publiceras i GitHub-repot.
+
+## 8. Testning
+
+Main.java -->  demonstrerar följande funktioner:
+
+- Skapa träningspass.
+- Hämta alla träningspass.
+- Hämta träningspass efter veckodag.
+- Hämta träningspass efter ID.
+- Uppdatera träningspass.
+- Ta bort träningspass.
+- Hämta alla medlemmar.
+- Hämta en medlem via ID.
+- Visa en medlems bokade träningspass.
+
