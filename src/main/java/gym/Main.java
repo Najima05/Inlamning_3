@@ -107,7 +107,7 @@ public class Main {
             System.out.println(
                     "Deleted workout class with ID: " + newClassId
             );
-            // VG: READ ALL MEMBERS
+            // READ ALL MEMBERS
             System.out.println("\n--- ALL MEMBERS ---");
 
             MemberRepository memberRepository = new MemberRepository();
@@ -122,7 +122,7 @@ public class Main {
                 );
             }
 
-           // VG: READ MEMBER BOOKINGS
+           // READ MEMBER BOOKINGS
             System.out.println("\n--- MEMBER BOOKINGS ---");
 
             Integer memberId = 1;
