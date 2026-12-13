@@ -11,6 +11,16 @@ Systemet hanterar:
 
 En instruktör kan leda flera träningspass. En medlem kan boka flera träningspass och ett träningspass kan ha flera medlemmar.
 
+## 1. Så kör du projektet
+1. Starta MySQL och kör `sql/create.sql`. Den skapar databasen `gymdb`, tabellerna och testdatan.
+2. Sätt miljövariablerna innan du kör programmet:
+    - `DB_URL` – till exempel `jdbc:mysql://localhost:3309/gymdb`
+    - `DB_USER` – databasanvändare(....)
+    - `DB_PASSWORD` – lösenordet (.....)
+    - Projektet byggdes med Java27
+3. Kör klassen `gym.Main`.
+
+
 
 ## 3. Databas
 
@@ -197,9 +207,12 @@ src/main/java/
     │   ├── Instructor.java
     │   ├── Member.java
     │   └── WorkoutClass.java
-    ├── Main
+    ├── Main.java
     ├── MemberRepository.java
     └── WorkoutClassRepository.java
+    src/main/resources/
+└── META-INF/
+    └── persistence.xml
 ```
 
 ### 5.1 JpaUtil.java
@@ -889,7 +902,7 @@ public class Main {
             Instructor instructor;
 
             try {
-                instructor = em.find(Instructor.class, 1L);
+                instructor = em.find(Instructor.class, 1);
             } finally {
                 em.close();
             }
@@ -901,7 +914,7 @@ public class Main {
             }
 
             // CREATE
-            System.out.println("--- CREATE ---");
+            IO.println("--- CREATE ---");
 
             WorkoutClass newClass = new WorkoutClass(
                     "Strength Training",
@@ -915,17 +928,17 @@ public class Main {
 
             Integer newClassId = newClass.getId();
 
-            System.out.println(
+            IO.println(
                     "Created: " + newClass.getName()
             );
 
             // READ ALL
-            System.out.println("\n--- FIND ALL ---");
+            IO.println("\n--- FIND ALL ---");
 
             List<WorkoutClass> classes = repository.findAll();
 
             for (WorkoutClass workoutClass : classes) {
-                System.out.println(
+                IO.println(
                         workoutClass.getId() + " - " +
                                 workoutClass.getName() + " - " +
                                 workoutClass.getWeekday()
@@ -933,69 +946,79 @@ public class Main {
             }
 
             // FIND BY WEEKDAY
-            System.out.println("\n--- FIND BY WEEKDAY ---");
+            IO.println("\n--- FIND BY WEEKDAY ---");
 
             List<WorkoutClass> mondayClasses =
                     repository.findByWeekday("Monday");
 
             for (WorkoutClass workoutClass : mondayClasses) {
-                System.out.println(workoutClass.getName());
+                IO.println(workoutClass.getName());
             }
 
             // FIND BY ID
-            System.out.println("\n--- FIND BY ID ---");
+            IO.println("\n--- FIND BY ID ---");
 
             WorkoutClass foundClass =
                     repository.findById(newClassId);
 
             if (foundClass != null) {
-                System.out.println(foundClass.getName());
+                IO.println(foundClass.getName());
 
                 // UPDATE
-                System.out.println("\n--- UPDATE ---");
+                IO.println("\n--- UPDATE ---");
 
                 foundClass.setName("Advanced Strength Training");
 
                 repository.update(foundClass);
 
-                System.out.println(
+                IO.println(
                         "Updated: " + foundClass.getName()
                 );
             }
 
             // DELETE
-            System.out.println("\n--- DELETE ---");
+            IO.println("\n--- DELETE ---");
 
             repository.delete(newClassId);
 
-            System.out.println(
+            IO.println(
                     "Deleted workout class with ID: " + newClassId
             );
 
             // READ ALL MEMBERS
-            System.out.println("\n--- ALL MEMBERS ---");
+            IO.println("\n--- ALL MEMBERS ---");
 
             List<Member> members = memberRepository.findAll();
 
             for (Member member : members) {
-                System.out.println(
+                IO.println(
                         member.getId() + " - " +
                                 member.getName() + " - " +
                                 member.getEmail()
                 );
             }
 
-            // READ MEMBER BOOKINGS
-            System.out.println("\n--- MEMBER BOOKINGS ---");
+            // BOOK A CLASS
+            IO.println("\n--- BOOK CLASS ---");
 
-            Integer memberId = 1;
+            try {
+                memberRepository.bookWorkoutClass(3, 1);
+                IO.println("Booked member 3 on class 1");
+            } catch (IllegalStateException e) {
+                IO.println("Booking failed: " + e.getMessage());
+            }
+
+            // READ MEMBER BOOKINGS
+            IO.println("\n--- MEMBER BOOKINGS ---");
+
+            Integer memberId = 3;
 
             Member selectedMember =
                     memberRepository.findById(memberId);
 
             if (selectedMember != null) {
 
-                System.out.println(
+                IO.println(
                         selectedMember.getName() + " has booked:"
                 );
 
@@ -1003,7 +1026,7 @@ public class Main {
                         memberRepository.findBookedClasses(memberId);
 
                 for (WorkoutClass workoutClass : bookedClasses) {
-                    System.out.println(
+                    IO.println(
                             "- " + workoutClass.getName() +
                                     " - " + workoutClass.getWeekday() +
                                     " - " + workoutClass.getStartTime()
@@ -1020,6 +1043,37 @@ public class Main {
     }
 }
 ```
+### 5.8 persistence.xml
+
+Filen ligger i `src/main/resources/META-INF/persistence.xml`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             version="3.2">
+
+    <persistence-unit name="gym-pu"
+                      transaction-type="RESOURCE_LOCAL">
+
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <class>gym.entity.Instructor</class>
+        <class>gym.entity.WorkoutClass</class>
+        <class>gym.entity.Member</class>
+
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+
+        <properties>
+            <property name="hibernate.hbm2ddl.auto" value="validate"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
+        </properties>
+
+    </persistence-unit>
+
+</persistence>
+```
+
 
 ## 6. JPA-relationer
 
@@ -1057,7 +1111,7 @@ Databasuppgifter hanteras genom miljövariabler och ska inte publiceras i GitHub
 
 ## 8. Testning
 
-Main.java -->  demonstrerar följande funktioner:
+Main.java demonstrerar följande funktioner:
 
 - Skapa träningspass.
 - Hämta alla träningspass.
@@ -1069,3 +1123,45 @@ Main.java -->  demonstrerar följande funktioner:
 - Hämta en medlem via ID.
 - Visa en medlems bokade träningspass.
 
+### 8.1 Körexempel
+
+Resultat när `Main` körs
+
+```text
+--- CREATE ---
+Created: Strength Training
+
+--- FIND ALL ---
+1 - Core Balance - Monday
+2 - Power Circuit - Monday
+3 - Mobility Flow - Wednesday
+4 - Endurance Lab - Friday
+5 - Strength Training - Tuesday
+
+--- FIND BY WEEKDAY ---
+Core Balance
+Power Circuit
+
+--- FIND BY ID ---
+Strength Training
+
+--- UPDATE ---
+Updated: Advanced Strength Training
+
+--- DELETE ---
+Deleted workout class with ID: 5
+
+--- ALL MEMBERS ---
+1 - Alex Morgan - alex@example.com
+2 - Taylor Smith - taylor@example.com
+3 - Jordan Lee - jordan@example.com
+
+--- BOOK CLASS ---
+Booked member 3 on class 1
+
+--- MEMBER BOOKINGS ---
+Jordan Lee has booked:
+- Endurance Lab - Friday - 17:00
+- Core Balance - Monday - 09:00
+- Power Circuit - Monday - 11:00
+```

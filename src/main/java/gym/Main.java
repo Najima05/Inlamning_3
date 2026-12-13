@@ -27,7 +27,7 @@ public class Main {
             Instructor instructor;
 
             try {
-                instructor = em.find(Instructor.class, 1L);
+                instructor = em.find(Instructor.class, 1);
             } finally {
                 em.close();
             }
@@ -39,7 +39,7 @@ public class Main {
             }
 
             // CREATE
-            System.out.println("--- CREATE ---");
+            IO.println("--- CREATE ---");
 
             WorkoutClass newClass = new WorkoutClass(
                     "Strength Training",
@@ -53,17 +53,17 @@ public class Main {
 
             Integer newClassId = newClass.getId();
 
-            System.out.println(
+            IO.println(
                     "Created: " + newClass.getName()
             );
 
             // READ ALL
-            System.out.println("\n--- FIND ALL ---");
+            IO.println("\n--- FIND ALL ---");
 
             List<WorkoutClass> classes = repository.findAll();
 
             for (WorkoutClass workoutClass : classes) {
-                System.out.println(
+                IO.println(
                         workoutClass.getId() + " - " +
                                 workoutClass.getName() + " - " +
                                 workoutClass.getWeekday()
@@ -71,67 +71,79 @@ public class Main {
             }
 
             // FIND BY WEEKDAY
-            System.out.println("\n--- FIND BY WEEKDAY ---");
+            IO.println("\n--- FIND BY WEEKDAY ---");
 
             List<WorkoutClass> mondayClasses =
                     repository.findByWeekday("Monday");
 
             for (WorkoutClass workoutClass : mondayClasses) {
-                System.out.println(workoutClass.getName());
+                IO.println(workoutClass.getName());
             }
 
             // FIND BY ID
-            System.out.println("\n--- FIND BY ID ---");
+            IO.println("\n--- FIND BY ID ---");
 
             WorkoutClass foundClass =
                     repository.findById(newClassId);
 
-            System.out.println(foundClass.getName());
+            IO.println(foundClass.getName());
 
             // UPDATE
-            System.out.println("\n--- UPDATE ---");
+            IO.println("\n--- UPDATE ---");
 
             foundClass.setName("Advanced Strength Training");
 
             repository.update(foundClass);
 
-            System.out.println(
+            IO.println(
                     "Updated: " + foundClass.getName()
             );
 
             // DELETE
-            System.out.println("\n--- DELETE ---");
+            IO.println("\n--- DELETE ---");
 
             repository.delete(newClassId);
 
-            System.out.println(
+            IO.println(
                     "Deleted workout class with ID: " + newClassId
             );
+
             // READ ALL MEMBERS
-            System.out.println("\n--- ALL MEMBERS ---");
+           IO.println("\n--- ALL MEMBERS ---");
 
             MemberRepository memberRepository = new MemberRepository();
 
             List<Member> members = memberRepository.findAll();
 
             for (Member member : members) {
-                System.out.println(
+                IO.println(
                         member.getId() + " - " +
                                 member.getName() + " - " +
                                 member.getEmail()
                 );
             }
 
-           // READ MEMBER BOOKINGS
-            System.out.println("\n--- MEMBER BOOKINGS ---");
+            // BOOK A CLASS
+        IO.println("\n--- BOOK CLASS ---");
 
-            Integer memberId = 1;
+            try {
+                memberRepository.bookWorkoutClass(3, 1);
+                IO.println("Booked member 3 on class 1");
+            } catch (IllegalStateException e) {
+                IO.println("Booking failed: " + e.getMessage());
+            }
 
-            Member selectedMember = memberRepository.findById(memberId);
+            // READ MEMBER BOOKINGS
+            IO.println("\n--- MEMBER BOOKINGS ---");
+
+            Integer memberId = 3;
+
+            Member selectedMember =
+                    memberRepository.findById(memberId);
 
             if (selectedMember != null) {
 
-                System.out.println(
+               IO.println(
                         selectedMember.getName() + " has booked:"
                 );
 
@@ -139,7 +151,7 @@ public class Main {
                         memberRepository.findBookedClasses(memberId);
 
                 for (WorkoutClass workoutClass : bookedClasses) {
-                    System.out.println(
+                    IO.println(
                             "- " + workoutClass.getName() +
                                     " - " + workoutClass.getWeekday() +
                                     " - " + workoutClass.getStartTime()
@@ -153,6 +165,5 @@ public class Main {
         } finally {
             JpaUtil.shutdown();
         }
-        }
     }
-
+}
